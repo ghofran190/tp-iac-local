@@ -1,0 +1,50 @@
+name: Infrastructure as Code Deployment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout du code
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      # 2. Installation de Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.0
+
+      # 3. Initialisation Terraform
+      - name: Terraform Init
+        run: terraform init
+        working-directory: ./
+
+      # 4. Planification Terraform
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -no-color -out=plan.tfplan
+        working-directory: ./
+
+      # 5. Application Terraform (exécutée seulement si Plan est réussi)
+      - name: Terraform Apply
+        if: success()
+        run: terraform apply -auto-approve plan.tfplan
+        working-directory: ./
+
+      # 6. Affichage des outputs
+      - name: Display Outputs
+        if: success()
+        run: terraform output
+        working-directory: ./
+
+      # 7. Notification d'erreur
+      - name: Handle Failures
+        if: failure()
+        run: echo "Pipeline failed! Please review the errors above."
